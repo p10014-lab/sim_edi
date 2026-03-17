@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>エディオンAds 提案書作成ツール</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'游ゴシック','Yu Gothic',sans-serif;background:#f0f4f8;color:#1a202c}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 16px}
+h1{font-size:22px;font-weight:bold;color:#1a365d;margin-bottom:6px}
+.sub{font-size:13px;color:#718096;margin-bottom:28px}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.1);padding:24px;margin-bottom:20px}
+.card h2{font-size:14px;font-weight:bold;color:#2d3748;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #e2e8f0}
+.frow{display:flex;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+.fg{display:flex;flex-direction:column;flex:1;min-width:160px}
+label.field-label{font-size:12px;font-weight:bold;color:#4a5568;margin-bottom:4px;display:block}
+input[type=text],input[type=date],input[type=number],select{border:1px solid #cbd5e0;border-radius:6px;padding:8px 10px;font-size:13px;outline:none;width:100%;transition:border-color .2s}
+input:focus,select:focus{border-color:#4299e1;box-shadow:0 0 0 2px rgba(66,153,225,.2)}
+.tbl-wrap{overflow-x:auto;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#1a365d;color:#fff;padding:9px 10px;text-align:left;font-size:12px;white-space:nowrap}
+tbody tr:nth-child(even){background:#f7fafc}
+tbody td{padding:5px 7px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+tbody td input,tbody td select{width:100%;border:1px solid #cbd5e0;border-radius:4px;padding:5px 7px;font-size:13px}
+tbody td input[type=date]{min-width:130px}
+.btn-rm{background:#fc8181;border:none;color:#fff;border-radius:4px;padding:4px 9px;cursor:pointer;font-size:12px}
+.btn-rm:hover{background:#f56565}
+.add-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn-add{display:inline-flex;align-items:center;gap:5px;background:#ebf8ff;border:1px dashed #4299e1;color:#2b6cb0;border-radius:6px;padding:7px 14px;font-size:12px;cursor:pointer}
+.btn-add:hover{background:#bee3f8}
+.btn-gen{display:block;width:100%;background:#1a365d;color:#fff;border:none;border-radius:8px;padding:14px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:8px;letter-spacing:1px;transition:background .2s}
+.btn-gen:hover{background:#2c5282}
+.btn-gen:disabled{background:#a0aec0;cursor:not-allowed}
+.alert{padding:12px 16px;border-radius:6px;font-size:13px;margin-top:12px;display:none}
+.ae{background:#fff5f5;border:1px solid #fc8181;color:#c53030}
+.ao{background:#f0fff4;border:1px solid #68d391;color:#276749}
+.sp{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.note{font-size:11px;color:#a0aec0;margin-top:5px}
+
+/* ── チェックボックス ── */
+.chk-list{display:flex;flex-direction:column;gap:10px}
+label.chk-item{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;
+  background:#f7fafc;cursor:pointer;transition:border-color .2s;
+  user-select:none;
+}
+label.chk-item:hover{border-color:#4299e1;background:#ebf8ff}
+label.chk-item input[type=checkbox]{
+  margin-top:2px;width:17px;height:17px;flex-shrink:0;
+  cursor:pointer;accent-color:#1a365d;
+}
+.chk-body{display:flex;flex-direction:column;gap:3px}
+.chk-txt{font-size:13px;line-height:1.6;font-weight:500;transition:color .2s}
+.chk-sub{font-size:11px;color:#718096}
+label.chk-item.on  .chk-txt{color:#1a202c}
+label.chk-item.off .chk-txt{color:#a0aec0}
+
+/* period range */
+.period-wrap{display:flex;align-items:center;gap:6px}
+.period-wrap span{color:#718096;font-size:12px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📊 エディオンAds 提案書作成ツール</h1>
+  <p class="sub">各項目を入力し、「Excelを生成・ダウンロード」ボタンを押してください。</p>
+
+  <!-- ① 媒体チェック -->
+  <div class="card">
+    <h2>📋 エディオンAds 媒体概要（チェックで黒文字・外すとグレー）</h2>
+    <div class="chk-list">
+      <label class="chk-item on" id="item1">
+        <input type="checkbox" id="chk1" checked onchange="updateChk(1,this.checked)">
+        <div class="chk-body">
+          <span class="chk-txt">1.エディオンビジョン広告…入口サイネージ広告(全店)、テレビコーナー広告(66店舗～)</span>
+        </div>
+      </label>
+      <label class="chk-item on" id="item2">
+        <input type="checkbox" id="chk2" checked onchange="updateChk(2,this.checked)">
+        <div class="chk-body">
+          <span class="chk-txt">2.エディオンアプリ広告　…エディオンアプリの起動直後TOP画面に広告を表示。</span>
+        </div>
+      </label>
+      <label class="chk-item on" id="item3">
+        <input type="checkbox" id="chk3" checked onchange="updateChk(3,this.checked)">
+        <div class="chk-body">
+          <span class="chk-txt">3.エディオンWeb広告　…過去特定商品購入者に向けてWeb広告配信。</span>
+          <span class="chk-sub">※Web広告LPのご用意が必要になります。</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <!-- ② 基本情報 -->
+  <div class="card">
+    <h2>① 基本情報</h2>
+    <div class="frow">
+      <div class="fg">
+        <label class="field-label">❶ クライアント名 <span style="color:red">*</span></label>
+        <input type="text" id="client_name" placeholder="例：〇〇株式会社"/>
+      </div>
+      <div class="fg">
+        <label class="field-label">❷ 施策名 <span style="color:red">*</span></label>
+        <input type="text" id="campaign_name" placeholder="例：新商品拡販キャンペーン"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ セグメント設定 -->
+  <div class="card">
+    <h2>② セグメント設定</h2>
+    <div class="tbl-wrap">
+      <table id="seg_table">
+        <thead>
+          <tr>
+            <th style="min-width:110px">❹ 媒体種別</th>
+            <th style="min-width:130px">❺ セグメント名</th>
+            <th style="min-width:200px">❻ セグメント説明</th>
+            <th style="min-width:290px">❼ 配信期間</th>
+            <th style="min-width:130px">❽ 費用（円）</th>
+            <th style="width:50px"></th>
+          </tr>
+        </thead>
+        <tbody id="seg_body"></tbody>
+      </table>
+    </div>
+    <div class="add-btns">
+      <button class="btn-add" onclick="addSegment()">＋ セグメントを追加</button>
+    </div>
+    <p class="note">※ ❾備考欄：アプリTOP →「接触回数：最大1人/回」、Web広告 →「購買レポート付」が自動反映されます。</p>
+  </div>
+
+  <button class="btn-gen" id="gen_btn" onclick="generate()">📥 Excelを生成・ダウンロード</button>
+  <div id="msg" class="alert"></div>
+</div>
+
+<script>
+let segCount = 0;
+
+// ── チェックボックス制御（onchange のみで制御、二重トリガーなし）
+function updateChk(n, checked) {
+  const item = document.getElementById('item' + n);
+  item.classList.toggle('on',  checked);
+  item.classList.toggle('off', !checked);
+}
+
+// ── セグメント行追加
+function addSegment() {
+  segCount++;
+  const id = 'seg_' + segCount;
+  const tr = document.createElement('tr');
+  tr.id = id;
+  tr.innerHTML = `
+    <td>
+      <select class="seg-media">
+        <option value="アプリTOP">📱 アプリTOP</option>
+        <option value="Web広告">🌐 Web広告</option>
+      </select>
+    </td>
+    <td><input type="text" class="seg-name" placeholder="セグメント名"/></td>
+    <td><input type="text" class="seg-desc" placeholder="セグメントの説明を入力"/></td>
+    <td>
+      <div class="period-wrap">
+        <input type="date" class="seg-start"/>
+        <span>〜</span>
+        <input type="date" class="seg-end"/>
+      </div>
+    </td>
+    <td><input type="number" class="seg-cost" placeholder="500000" min="0" style="text-align:right"/></td>
+    <td><button class="btn-rm" onclick="document.getElementById('${id}').remove()">削除</button></td>
+  `;
+  document.getElementById('seg_body').appendChild(tr);
+}
+
+function getSegments() {
+  return Array.from(document.querySelectorAll('#seg_body tr')).map(tr => ({
+    media: tr.querySelector('.seg-media').value,
+    name:  tr.querySelector('.seg-name').value.trim(),
+    desc:  tr.querySelector('.seg-desc').value.trim(),
+    start: tr.querySelector('.seg-start').value,
+    end:   tr.querySelector('.seg-end').value,
+    cost:  tr.querySelector('.seg-cost').value
+  }));
+}
+
+function fmtDate(str) {
+  if (!str) return '';
+  const d = new Date(str);
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+function fmtPeriod(s, e) {
+  const a = fmtDate(s), b = fmtDate(e);
+  if (!a && !b) return '';
+  return a && b ? `${a}～${b}` : (a || b);
+}
+function overallPeriod(segs) {
+  const ss = segs.filter(s=>s.start).map(s=>new Date(s.start).getTime());
+  const es = segs.filter(s=>s.end).map(s=>new Date(s.end).getTime());
+  if (!ss.length) return '';
+  const mn = new Date(Math.min(...ss)), mx = new Date(Math.max(...(es.length?es:ss)));
+  return `${mn.getMonth()+1}/${mn.getDate()}～${mx.getMonth()+1}/${mx.getDate()}`;
+}
+
+function showMsg(type, text) {
+  const el = document.getElementById('msg');
+  el.className = 'alert ' + type;
+  el.textContent = text;
+  el.style.display = 'block';
+  if (type === 'ao') setTimeout(()=>{ el.style.display='none'; }, 4000);
+}
+
+// ════════════════════════════════════════════════
+//  Excel 生成
+// ════════════════════════════════════════════════
+async function generate() {
+  const client   = document.getElementById('client_name').value.trim();
+  const campaign = document.getElementById('campaign_name').value.trim();
+  const segs     = getSegments();
+
+  if (!client)   return showMsg('ae','❶ クライアント名を入力してください。');
+  if (!campaign) return showMsg('ae','❷ 施策名を入力してください。');
+  if (!segs.length) return showMsg('ae','セグメントを1件以上追加してください。');
+
+  const btn = document.getElementById('gen_btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="sp"></span>生成中...';
+  document.getElementById('msg').style.display = 'none';
+
+  try {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('提案書');
+
+    // ── グリッド線非表示
+    ws.views = [{ showGridLines: false }];
+
+    // ── 列幅（元ファイル実測値）
+    ws.getColumn(1).width  = 2.0;   // A
+    ws.getColumn(2).width  = 9.5;   // B
+    ws.getColumn(3).width  = 13.0;  // C
+    ws.getColumn(4).width  = 13.0;  // D
+    ws.getColumn(5).width  = 13.0;  // E
+    ws.getColumn(6).width  = 13.0;  // F
+    ws.getColumn(7).width  = 13.0;  // G
+    ws.getColumn(8).width  = 13.0;  // H
+    ws.getColumn(9).width  = 10.0;  // I
+    ws.getColumn(10).width = 13.0;  // J
+    ws.getColumn(11).width = 13.0;  // K
+    ws.getColumn(12).width = 14.5;  // L
+
+    // ── カラー定数
+    const C_BLACK      = 'FF000000';
+    const C_WHITE      = 'FFFFFFFF';
+    const C_NAVY_B     = 'FF203764'; // B列ヘッダー（元ファイル実測）
+    const C_NAVY       = 'FF1F3764'; // C-L列ヘッダー
+    const C_LIGHTBLUE  = 'FFDEEBF8';
+    const C_RED        = 'FFFF0000';
+    const C_GRAY_TXT   = 'FFA0A0A0';
+    const C_GRAY_BDR   = 'FFD9D9D9'; // 元ファイル実測値
+
+    // ── ヘルパー
+    function f(cell, opts={}) {
+      cell.font = {
+        name: '游ゴシック',
+        size: opts.size || 11,
+        bold: !!opts.bold,
+        color: { argb: opts.color || C_BLACK }
+      };
+    }
+    function bg(cell, argb) {
+      cell.fill = { type:'pattern', pattern:'solid', fgColor:{ argb } };
+    }
+    function al(cell, h='left', v='middle') {
+      cell.alignment = { horizontal:h, vertical:v };
+    }
+    function border(cell) {
+      const b = { style:'thin', color:{ argb: C_GRAY_BDR } };
+      cell.border = { top:b, left:b, bottom:b, right:b };
+    }
+    function rh(n, h) { ws.getRow(n).height = h || 20; }
+
+    let r = 1;
+
+    // ════ Row 1: タイトル ════
+    rh(r, 24);
+    const c1 = ws.getCell(r, 1); // A1（元ファイルと同じ）
+    c1.value = `❶${client}様　❷${campaign}　エディオンAdsのご提案`;
+    c1.font = { name:'游ゴシック', size:14, bold:true, color:{ argb: C_BLACK } };
+    ws.getCell(r, 12).value = 'エディオン　デジタルマーケティング部';
+    f(ws.getCell(r, 12), { size:12 });
+    al(ws.getCell(r, 12), 'right');
+    r++;
+
+    // ════ Row 2: 担当部署 ════
+    rh(r, 20);
+    ws.getCell(r, 12).value = 'リテールメディア推進課　三田村、藤井';
+    f(ws.getCell(r, 12), { size:12 });
+    al(ws.getCell(r, 12), 'right');
+    r++;
+
+    // blank
+    rh(r, 10); r++;
+
+    // ════ Row 4: ■概要見出し ════
+    rh(r, 22);
+    ws.getCell(r, 2).value = '■エディオンのリテールメディア 「エディオンAds」概要';
+    f(ws.getCell(r, 2), { size:11, bold:true });
+    r++;
+
+    // ════ Rows 5-8: チェック項目 ════
+    const chk1 = document.getElementById('chk1').checked;
+    const chk2 = document.getElementById('chk2').checked;
+    const chk3 = document.getElementById('chk3').checked;
+
+    const items = [
+      { txt:'1.エディオンビジョン広告…入口サイネージ広告(全店)、テレビコーナー広告(66店舗～)', on: chk1 },
+      { txt:'2.エディオンアプリ広告　…エディオンアプリの起動直後TOP画面に広告を表示。',        on: chk2 },
+      { txt:'3.エディオンWeb広告　…過去特定商品購入者に向けてWeb広告配信。',                   on: chk3 },
+      { txt:'※Web広告LPのご用意が必要になります。',                                          on: chk3 }
+    ];
+    for (const item of items) {
+      rh(r, 20);
+      const c = ws.getCell(r, 2);
+      c.value = item.txt;
+      c.font  = { name:'游ゴシック', size:11, color:{ argb: item.on ? C_BLACK : C_GRAY_TXT } };
+      al(c, 'left');
+      r++;
+    }
+
+    // blank
+    rh(r, 10); r++;
+
+    // ════ 商品拡販ロジック ════
+    rh(r, 20);
+    ws.getCell(r, 2).value = 'エディオンAdsを活用した商品拡販ロジック';
+    f(ws.getCell(r, 2), { size:11 });
+    r++;
+
+    rh(r, 20);
+    ws.getCell(r, 2).value = `エディオンアプリユーザーへ${campaign}を訴求。ユーザー接点を増やし、販促効果を促進させる。`;
+    f(ws.getCell(r, 2), { size:11 });
+    r++;
+
+    // blank
+    rh(r, 10); r++;
+
+    // ════ ■コミュニケーション設計（案） ════
+    rh(r, 22);
+    ws.getCell(r, 1).value = '　';
+    ws.getCell(r, 2).value = '■コミュニケーション設計（案）';
+    f(ws.getCell(r, 2), { size:11, bold:true });
+    r++;
+
+    for (const seg of segs) {
+      rh(r, 20);
+      ws.getCell(r, 2).value = seg.media;
+      f(ws.getCell(r, 2), { size:11 });
+      const descTxt = seg.name + (seg.desc ? '　' + seg.desc : '');
+      ws.getCell(r, 3).value = descTxt;
+      ws.getCell(r, 3).font = { name:'游ゴシック', size:11, color:{ argb: C_BLACK } };
+      r++;
+    }
+
+    // blank
+    rh(r, 10); r++;
+
+    // ════ ■配信案 ════
+    rh(r, 22);
+    ws.getCell(r, 2).value = '■配信案';
+    f(ws.getCell(r, 2), { size:11, bold:true });
+    ws.getCell(r, 3).value = '配信期間：' + overallPeriod(segs);
+    ws.getCell(r, 3).font = { name:'游ゴシック', size:11, color:{ argb: C_BLACK } };
+    r++;
+
+    // ── 表ヘッダー関数（再利用）
+    function drawTableHeader(rowNum) {
+      rh(rowNum, 22);
+      // B: 配信ターゲット（独自NAVY、sz=10）
+      const bh = ws.getCell(rowNum, 2);
+      bh.value = '配信ターゲット';
+      bg(bh, C_NAVY_B);
+      bh.font = { name:'游ゴシック', size:10, bold:true, color:{ argb: C_WHITE } };
+      al(bh, 'center', 'middle');
+      border(bh);
+      // C-F: navy fill のみ（値なし）
+      for (let c = 3; c <= 6; c++) {
+        const cell = ws.getCell(rowNum, c);
+        bg(cell, C_NAVY);
+        border(cell);
+      }
+      // G-L: ヘッダー項目
+      const hdrs = ['施策内容','期間','費用','表示回数','リーチ数','備考'];
+      for (let i = 0; i < hdrs.length; i++) {
+        const cell = ws.getCell(rowNum, 7 + i);
+        cell.value = hdrs[i];
+        bg(cell, C_NAVY);
+        cell.font = { name:'游ゴシック', size:11, bold:true, color:{ argb: C_WHITE } };
+        al(cell, 'center', 'middle');
+        border(cell);
+      }
+    }
+
+    // ── データ行関数
+    function drawDataRow(rowNum, seg, showSegName) {
+      rh(rowNum, 20);
+      // B: セグメント名（■配信案は空欄、▽Web広告詳細は表示）
+      const bc = ws.getCell(rowNum, 2);
+      bc.value = showSegName ? (seg.name || '') : '';
+      f(bc, { size:11 });
+      al(bc, 'left', 'middle');
+      border(bc);
+      // C-F: 空欄
+      for (let c = 3; c <= 6; c++) {
+        border(ws.getCell(rowNum, c));
+      }
+      // G: 施策内容（媒体名）
+      const gc = ws.getCell(rowNum, 7);
+      gc.value = seg.media;
+      f(gc, { size:11 });
+      al(gc, 'center', 'middle');
+      border(gc);
+      // H: 期間
+      const hc = ws.getCell(rowNum, 8);
+      hc.value = fmtPeriod(seg.start, seg.end);
+      f(hc, { size:11 });
+      al(hc, 'center', 'middle');
+      border(hc);
+      // I: 費用
+      const ic = ws.getCell(rowNum, 9);
+      const costVal = seg.cost ? parseInt(seg.cost) : null;
+      if (costVal) { ic.value = costVal; ic.numFmt = '#,##0'; }
+      f(ic, { size:11, bold:true });
+      al(ic, 'center', 'middle');
+      border(ic);
+      // J, K: 空欄
+      border(ws.getCell(rowNum, 10));
+      border(ws.getCell(rowNum, 11));
+      // L: 備考（❾）
+      const lc = ws.getCell(rowNum, 12);
+      lc.value = seg.media === 'アプリTOP' ? '接触回数：最大1人/回' : '購買レポート付';
+      f(lc, { size:11 });
+      al(lc, 'center', 'middle');
+      border(lc);
+    }
+
+    // ── 合計行関数
+    function drawTotalRow(rowNum, dataStart, dataEnd) {
+      rh(rowNum, 22);
+      const hasData = dataEnd >= dataStart;
+
+      // B: 「合計」だけ赤字・太字
+      const bc = ws.getCell(rowNum, 2);
+      bc.value = '合計';
+      bg(bc, C_LIGHTBLUE);
+      bc.font = { name:'游ゴシック', size:11, bold:true, color:{ argb: C_RED } };
+      al(bc, 'left', 'middle');
+      border(bc);
+
+      // C-H: 水色・枠線のみ（値なし）
+      for (let c = 3; c <= 8; c++) {
+        const cell = ws.getCell(rowNum, c);
+        bg(cell, C_LIGHTBLUE);
+        border(cell);
+      }
+
+      // I: 費用 SUM → 黒字
+      const ic = ws.getCell(rowNum, 9);
+      if (hasData) { ic.value = { formula: `SUM(I${dataStart}:I${dataEnd})` }; ic.numFmt = '#,##0'; }
+      bg(ic, C_LIGHTBLUE);
+      ic.font = { name:'游ゴシック', size:11, bold:false, color:{ argb: C_BLACK } };
+      al(ic, 'center', 'middle');
+      border(ic);
+
+      // J: 表示回数 SUM → 黒字
+      const jc = ws.getCell(rowNum, 10);
+      if (hasData) { jc.value = { formula: `SUM(J${dataStart}:J${dataEnd})` }; jc.numFmt = '#,##0'; }
+      bg(jc, C_LIGHTBLUE);
+      jc.font = { name:'游ゴシック', size:11, bold:false, color:{ argb: C_BLACK } };
+      al(jc, 'center', 'middle');
+      border(jc);
+
+      // K: リーチ数 SUM → 黒字
+      const kc = ws.getCell(rowNum, 11);
+      if (hasData) { kc.value = { formula: `SUM(K${dataStart}:K${dataEnd})` }; kc.numFmt = '#,##0'; }
+      bg(kc, C_LIGHTBLUE);
+      kc.font = { name:'游ゴシック', size:11, bold:false, color:{ argb: C_BLACK } };
+      al(kc, 'center', 'middle');
+      border(kc);
+
+      // L: 備考 → 水色・枠線のみ
+      const lc = ws.getCell(rowNum, 12);
+      bg(lc, C_LIGHTBLUE);
+      border(lc);
+    }
+
+    // ── ■配信案テーブル（全セグメント）
+    drawTableHeader(r); r++;
+
+    const planStart = r;
+    for (const seg of segs) {
+      drawDataRow(r, seg, true); // セグメント名表示
+      r++;
+    }
+    const planEnd = r - 1;
+
+    drawTotalRow(r, planStart, planEnd); r++;
+
+    // blank
+    rh(r, 14); r++;
+
+    // ════ ▽Web広告詳細 ════
+    rh(r, 22);
+    ws.getCell(r, 2).value = '▽Web広告詳細';
+    f(ws.getCell(r, 2), { size:11, bold:true });
+    r++;
+
+    drawTableHeader(r); r++;
+
+    const webSegs  = segs.filter(s => s.media === 'Web広告');
+    const webStart = r;
+
+    if (webSegs.length === 0) {
+      rh(r, 20);
+      ws.getCell(r, 2).value = '（Web広告セグメントなし）';
+      ws.getCell(r, 2).font = { name:'游ゴシック', size:11, color:{ argb: C_GRAY_TXT } };
+      al(ws.getCell(r, 2), 'center', 'middle');
+      for (let c = 2; c <= 12; c++) border(ws.getCell(r, c));
+      r++;
+    } else {
+      for (const seg of webSegs) {
+        drawDataRow(r, seg, true); // セグメント名あり
+        r++;
+      }
+    }
+    const webEnd = r - 1;
+
+    drawTotalRow(r, webStart, webEnd); r++;
+
+    // ── 注記
+    rh(r, 20);
+    ws.getCell(r, 2).value = 'アプリ非アクティブ：直近1ヶ月エディオンアプリ未起動者';
+    ws.getCell(r, 2).font = { name:'游ゴシック', size:11, color:{ argb: C_GRAY_TXT } };
+
+    // ════════════════════════════════════════════════
+    //  SIM箱 シート
+    // ════════════════════════════════════════════════
+    const ws2 = wb.addWorksheet('SIM箱');
+    ws2.views = [{ showGridLines: false }];
+
+    // 列幅（元ファイル実測値）
+    ws2.getColumn(1).width  = 3.71;
+    ws2.getColumn(2).width  = 14.42;
+    ws2.getColumn(3).width  = 16.14;
+    ws2.getColumn(4).width  = 35.85;
+    ws2.getColumn(5).width  = 8.0;
+    ws2.getColumn(6).width  = 13.0;
+    ws2.getColumn(7).width  = 7.85;
+    ws2.getColumn(8).width  = 13.0;
+    ws2.getColumn(9).width  = 9.57;
+    ws2.getColumn(10).width = 7.85;
+    ws2.getColumn(11).width = 25.28;
+    ws2.getColumn(12).width = 10.28;
+    ws2.getColumn(13).width = 7.85;
+    ws2.getColumn(14).width = 13.0;
+    ws2.getColumn(15).width = 13.0;
+    ws2.getColumn(16).width = 8.0;
+    ws2.getColumn(17).width = 4.85;
+
+    // SIM箱用カラー定数（元ファイル実測値）
+    const S_NAVY   = 'FF203764';
+    const S_ORANGE = 'FFC65911';
+    const S_PURPLE = 'FF7030A0';
+    const S_YELLOW = 'FFFFFF00';
+    const S_LBLUE  = 'FFDEEBF8';
+    const S_WHITE  = 'FFFFFFFF';
+    const S_BLACK2 = 'FF000000';
+    const S_GBDR   = 'FFD9D9D9';
+
+    // SIM箱用ヘルパー
+    function sf(cell, opts={}) {
+      cell.font = { name:'游ゴシック', size:opts.size||11, bold:!!opts.bold,
+        color:{ argb: opts.color||S_BLACK2 } };
+    }
+    function sbg(cell, argb) {
+      cell.fill = { type:'pattern', pattern:'solid', fgColor:{ argb } };
+    }
+    function sal(cell, h='left', v='middle') {
+      cell.alignment = { horizontal:h, vertical:v };
+    }
+    function sbdr(cell) {
+      const b = { style:'thin', color:{ argb: S_GBDR } };
+      cell.border = { top:b, left:b, bottom:b, right:b };
+    }
+    function srh(n, h) { ws2.getRow(n).height = h||20; }
+
+    // ── Row 1: blank
+    srh(1, 14);
+
+    // ── Row 2: タイトル
+    srh(2, 24);
+    const simTitle = ws2.getCell(2, 2);
+    simTitle.value = '■Web SIM';
+    simTitle.font = { name:'游ゴシック', size:12, bold:true, color:{ argb: S_BLACK2 } };
+
+    // ── Row 3: グループヘッダー（元ファイル実測の色・テキスト）
+    srh(3, 22);
+    const row3def = [
+      //  col  value                             fill      bdr
+      [  2, '配信期間',                          S_NAVY,   true  ],
+      [  3, '配信面（広告媒体）',                S_NAVY,   true  ],
+      [  4, '配信ターゲット',                    S_NAVY,   true  ],
+      [  5, '配信金額',                          S_NAVY,   true  ],
+      [  6, '表示回数',                          S_NAVY,   true  ],
+      [  7, '',                                  S_NAVY,   true  ],
+      [  8, 'リーチ',                            S_NAVY,   true  ],
+      [  9, '',                                  S_NAVY,   true  ],
+      [ 10, '',                                  S_NAVY,   true  ],
+      [ 11, 'GDN=クリック/Youtube＝視聴',        S_NAVY,   true  ],
+      [ 12, '',                                  S_NAVY,   true  ],
+      [ 13, '',                                  S_NAVY,   true  ],
+      [ 14, '来店',                              S_ORANGE, true  ],
+      [ 15, '',                                  S_ORANGE, true  ],
+      [ 16, '',                                  S_ORANGE, true  ],
+      [ 17, '',                                  S_PURPLE, false ], // Q3: 枠線なし
+    ];
+    for (const [col, val, fill3, hasBdr] of row3def) {
+      const cell = ws2.getCell(3, col);
+      if (val) cell.value = val;
+      sbg(cell, fill3);
+      cell.font = { name:'游ゴシック', size:11, bold:true, color:{ argb: S_WHITE } };
+      sal(cell, 'left', 'middle');
+      if (hasBdr) sbdr(cell);
+    }
+
+    // ── Row 4: サブヘッダー
+    srh(4, 22);
+    const row4def = [
+      //  col  value          fill      bdr    align
+      [  2, '',               S_NAVY,   true,  'left'   ],
+      [  3, '',               S_NAVY,   true,  'left'   ],
+      [  4, '',               S_NAVY,   true,  'left'   ],
+      [  5, '単価:円',        S_NAVY,   true,  'center' ],
+      [  6, 'imp',            S_NAVY,   true,  'center' ],
+      [  7, 'CPM',            S_NAVY,   true,  'center' ],
+      [  8, 'リーチ',         S_NAVY,   true,  'center' ],
+      [  9, 'リーチ単価',     S_NAVY,   true,  'center' ],
+      [ 10, 'FQ',             S_NAVY,   true,  'center' ],
+      [ 11, 'Click/視聴',     S_NAVY,   true,  'center' ],
+      [ 12, 'CTR/視聴率',     S_NAVY,   true,  'center' ],
+      [ 13, '単価',           S_NAVY,   true,  'center' ],
+      [ 14, '来店数',         S_ORANGE, true,  'center' ],
+      [ 15, '来店率',         S_ORANGE, true,  'center' ],
+      [ 16, '来店単価',       S_ORANGE, true,  'left'   ],
+      [ 17, 'ID数',           S_PURPLE, false, 'left'   ], // Q4: 枠線なし
+    ];
+    for (const [col, val, fill4, hasBdr, algn] of row4def) {
+      const cell = ws2.getCell(4, col);
+      if (val) cell.value = val;
+      sbg(cell, fill4);
+      cell.font = { name:'游ゴシック', size:11, bold:true, color:{ argb: S_WHITE } };
+      sal(cell, algn, 'middle');
+      if (hasBdr) sbdr(cell);
+    }
+
+    // ── データ行（セグメントごと）
+    const simDataStart = 5;
+    segs.forEach((seg, idx) => {
+      const R = simDataStart + idx;
+      srh(R, 20);
+
+      // B: 配信期間
+      const bC = ws2.getCell(R, 2);
+      bC.value = fmtPeriod(seg.start, seg.end);
+      sf(bC, { size:11, bold:true }); sal(bC, 'left', 'middle'); sbdr(bC);
+
+      // C: 配信面（空白）
+      const cC = ws2.getCell(R, 3);
+      sf(cC, { size:11, bold:true }); sbdr(cC);
+
+      // D: セグメント名
+      const dC = ws2.getCell(R, 4);
+      dC.value = seg.name || '';
+      sf(dC, { size:11, bold:true }); sbdr(dC);
+
+      // E: 配信金額（費用）- ❽から参照
+      const eC = ws2.getCell(R, 5);
+      const costV = seg.cost ? parseInt(seg.cost) : null;
+      if (costV) { eC.value = costV; eC.numFmt = '¥#,##0'; }
+      sf(eC, { size:11, bold:true }); sal(eC, 'right', 'middle'); sbdr(eC);
+
+      // F: imp = H * J（リーチ × FQ）
+      const fC = ws2.getCell(R, 6);
+      fC.value = { formula: `H${R}*J${R}` }; fC.numFmt = '#,##0';
+      sf(fC, { size:11, bold:true }); sbdr(fC);
+
+      // G: CPM（データ行は空 → 合計行のみ計算）
+      const gC = ws2.getCell(R, 7);
+      sf(gC, { size:11, bold:true }); sbdr(gC);
+
+      // H: リーチ = Q * 0.6 * 0.45
+      const hC = ws2.getCell(R, 8);
+      hC.value = { formula: `Q${R}*0.6*0.45` }; hC.numFmt = '#,##0';
+      sf(hC, { size:11, bold:true }); sbdr(hC);
+
+      // I: リーチ単価 = E / H
+      const iC = ws2.getCell(R, 9);
+      iC.value = { formula: `E${R}/H${R}` }; iC.numFmt = '¥#,##0';
+      sf(iC, { size:11, bold:true }); sbdr(iC);
+
+      // J: FQ（空白 → ユーザー入力）
+      const jC = ws2.getCell(R, 10);
+      jC.numFmt = '0.0';
+      sf(jC, { size:11, bold:true }); sbdr(jC);
+
+      // K: Click/視聴 = CTR × imp
+      const kC = ws2.getCell(R, 11);
+      kC.value = { formula: `L${R}*F${R}` }; kC.numFmt = '#,##0';
+      sf(kC, { size:11, bold:true }); sbdr(kC);
+
+      // L: CTR/視聴率（空白 → ユーザー入力）
+      const lC = ws2.getCell(R, 12);
+      lC.numFmt = '0.00%';
+      sf(lC, { size:11, bold:true }); sbdr(lC);
+
+      // M: 単価 = E / K（CPC）
+      const mC = ws2.getCell(R, 13);
+      mC.value = { formula: `E${R}/K${R}` }; mC.numFmt = '¥#,##0';
+      sf(mC, { size:11, bold:true }); sbdr(mC);
+
+      // N: 来店数 = 来店率 × imp
+      const nC = ws2.getCell(R, 14);
+      nC.value = { formula: `O${R}*F${R}` }; nC.numFmt = '#,##0';
+      sf(nC, { size:11, bold:true }); sbdr(nC);
+
+      // O: 来店率（空白 → ユーザー入力）
+      const oC = ws2.getCell(R, 15);
+      oC.numFmt = '0.00%';
+      sf(oC, { size:11, bold:true }); sbdr(oC);
+
+      // P: 来店単価 = IFERROR(E/N, 0)
+      const pC = ws2.getCell(R, 16);
+      pC.value = { formula: `IFERROR(E${R}/N${R},0)` }; pC.numFmt = '¥#,##0';
+      sf(pC, { size:11, bold:true }); sbdr(pC);
+
+      // Q: ID数（黄色 → ユーザー入力）
+      const qC = ws2.getCell(R, 17);
+      qC.numFmt = '#,##0';
+      sbg(qC, S_YELLOW);
+      sf(qC, { size:11, bold:true }); sbdr(qC);
+    });
+
+    // ── 合計行
+    const TR = simDataStart + segs.length;
+    const DS = simDataStart; // dataStart shorthand
+    const DE = TR - 1;       // dataEnd shorthand
+    srh(TR, 22);
+
+    const simTotalDefs = [
+      // col  value     fill     numFmt       formula
+      [  2, '',         S_LBLUE, null,         null ],
+      [  3, '',         S_LBLUE, null,         null ],
+      [  4, '合計',     S_LBLUE, null,         null ],
+      [  5, null,       S_LBLUE, '¥#,##0',    `SUM(E${DS}:E${DE})` ],
+      [  6, null,       S_LBLUE, '#,##0',      `SUM(F${DS}:F${DE})` ],
+      [  7, null,       S_LBLUE, '¥#,##0',    `E${TR}/F${TR}*1000` ],
+      [  8, null,       S_LBLUE, '#,##0',      `SUM(H${DS}:H${DE})` ],
+      [  9, null,       S_LBLUE, '¥#,##0',    `E${TR}/H${TR}` ],
+      [ 10, null,       S_LBLUE, '0.0',        `F${TR}/H${TR}` ],
+      [ 11, null,       S_LBLUE, '#,##0',      `SUM(K${DS}:K${DE})` ],
+      [ 12, null,       S_LBLUE, '0.00%',      `K${TR}/F${TR}` ],
+      [ 13, null,       S_LBLUE, '¥#,##0',    `E${TR}/K${TR}` ],
+      [ 14, null,       S_LBLUE, '#,##0',      `SUM(N${DS}:N${DE})` ],
+      [ 15, null,       S_LBLUE, '0.00%',      `N${TR}/F${TR}` ],
+      [ 16, null,       S_LBLUE, '¥#,##0',    `E${TR}/N${TR}` ],
+      [ 17, null,       S_YELLOW,'#,##0',      `SUM(Q${DS}:Q${DE})` ],
+    ];
+    for (const [col, val, fillC, numFmt, formula] of simTotalDefs) {
+      const cell = ws2.getCell(TR, col);
+      if (val !== null && val !== undefined) cell.value = val;
+      if (formula) cell.value = { formula };
+      if (numFmt) cell.numFmt = numFmt;
+      sbg(cell, fillC);
+      sf(cell, { size:11, bold:true });
+      sbdr(cell);
+    }
+
+    // ── ダウンロード
+    const buf  = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = `エディオンAds_提案書_${client}_${campaign}.xlsx`;
+    a.click();
+
+    showMsg('ao', '✅ Excelファイルを生成しました！ダウンロードをご確認ください。');
+  } catch(e) {
+    console.error(e);
+    showMsg('ae', '⚠️ 生成中にエラーが発生しました：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '📥 Excelを生成・ダウンロード';
+  }
+}
+
+// 初期2行
+addSegment();
+addSegment();
+</script>
+</body>
+</html>
